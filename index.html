@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WBpDUqnowwOHTIv1G/Mg1VqcEFw2APwnJatVtz1bH7Q='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rehab Portal · Offline demo</title>
+<style>:root{--ink:#124c45;--accent:#bbf6cf}
+
+*{box-sizing:border-box}body{margin:auto;max-width:1040px;padding:0 5% 32px;background:#f5f5ef;color:#142d29;font:16px/1.5 system-ui}
+header,nav,label,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:24px 0;border-bottom:1px solid #cdd6cd;font-size:20px;letter-spacing:-.6px}
+small,aside span{font: bold 12px monospace;letter-spacing:1px;text-transform:uppercase}
+header b:before{content:"";display:inline-block;background:var(--ink);width:20px;height:16px;transform:skew(-25deg);border-right:5px solid var(--accent);margin-right:12px}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.06;letter-spacing:-.055em;margin:12px 0 26px}h2{font-size:21px;letter-spacing:-.6px;margin:0 0 16px}
+nav{margin:34px 0 8px;flex-wrap:wrap}main{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
+section,aside{border-radius:22px;padding:clamp(20px,3vw,34px);background:white}
+aside{background:var(--ink);color:white}aside strong{display:block;color:var(--accent);font-size:54px;letter-spacing:-3px;line-height:1.35}
+button,select{font:inherit;font-size:14px;font-weight:650;border:1px solid #c7cec8;border-radius:10px;background:white;color:inherit;padding:10px 13px;cursor:pointer}
+button:hover,select:hover{box-shadow:0 0 0 2px #90aca9}
+button[aria-pressed=true]{background:var(--ink);color:white}aside button,aside select{color:var(--ink);width:100%;margin-top:10px;border:0}
+aside button{background:var(--accent);padding:14px}
+label,.row{padding:13px 0;border-top:1px solid #e8ece7;cursor:pointer}
+input{width:21px;height:21px;accent-color:var(--ink)}input[type=range]{width:100%;margin:10px 0}
+progress{width:100%;accent-color:var(--accent)}footer,p{font-size:14px}footer{margin-top:24px;color:#50645d}
+#chart{display:flex;gap:6px;height:128px;margin:18px 0;align-items:end}
+#chart div{flex:1;text-align:center;font-size:12px}i{display:block;background:var(--accent);border-radius:5px;margin:5px auto;width:80%}
+[hidden]{display:none}output{font-weight:bold}
+@media(max-width:720px){main{grid-template-columns:1fr}header{font-size:17px}header small{font-size:10px}}
+</style></head>
+<body><header><b>Rehab Portal</b><small>Offline demo</small></header>
+
+<nav><small>Sample patient 01 · Week 3</small><div><button id="patient" aria-pressed="true">Patient</button> <button id="staff" aria-pressed="false">Clinician</button></div></nav>
+<h1 id="heading">Today's session</h1>
+<main><section><h2 id="plan">Session checklist</h2>
+<div id="tasks"></div><p id="note">Tick the activities in this fictional session, then choose how it felt.</p></section>
+<aside><span>Session progress</span><strong id="score"></strong><progress max="4" value="0" aria-label="Completed activities"></progress>
+<div id="form"><label for="feel">How did it feel?</label><select id="feel"><option>Comfortable</option><option>Challenging</option><option>Stopped early</option></select>
+<button id="save">Submit sample check-in</button></div><p role="status" id="status"></p></aside></main>
+
+<footer>Fictional data only · No medical or training advice · Refresh to clear changes</footer>
+<script>
+const $ = id => document.getElementById(id);
+const activities = ['Warm-up','Mobility','Balance','Cool-down'];
+let draft = [true,false,false,false], record = null, clinician = false;
+function render(){
+  $('staff').setAttribute('aria-pressed',clinician);
+  $('patient').setAttribute('aria-pressed',!clinician);
+  $('heading').textContent = clinician ? 'Review check-in' : "Today's session";
+  $('plan').textContent = clinician ? 'Submitted activities' : 'Session checklist';
+  $('form').hidden = clinician;
+  const values = clinician ? record?.values : draft;
+  $('tasks').replaceChildren();
+  if(values) activities.forEach((name,i)=>{
+    const row = document.createElement('label');
+    row.textContent = name;
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = values[i];
+    box.disabled = clinician;
+    box.onchange = () => {draft[i] = box.checked; update();};
+    row.append(box);
+    $('tasks').append(row);
+  });
+  $('note').textContent = clinician ? (record ? 'Only the last submitted check-in appears here.' : 'Switch to Patient and submit a sample check-in first.') : 'Tick the activities in this fictional session, then choose how it felt.';
+  update();
+}
+function update(){
+  const count = (clinician ? record?.values || [] : draft).filter(Boolean).length;
+  $('score').textContent = clinician && !record ? 'Pending' : count+' / 4';
+  document.querySelector('progress').value = count;
+  const changed = record && (record.feel !== $('feel').value || record.values.some((v,i)=>v!==draft[i]));
+  $('status').textContent = clinician ? (record ? 'Reported effort · '+record.feel : 'No check-in yet') : !record ? 'This check-in stays in this tab.' : changed ? 'Changes pending. Submit again to update.' : 'Saved in this tab. Switch to Clinician to review.';
+}
+$('feel').onchange = update;
+$('save').onclick = () => {record = {values:[...draft],feel:$('feel').value}; update();};
+$('staff').onclick = () => {clinician = true; render();};
+$('patient').onclick = () => {clinician = false; render();};
+render();
+</script></body></html>
